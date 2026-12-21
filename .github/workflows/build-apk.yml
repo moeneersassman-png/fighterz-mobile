@@ -11,7 +11,7 @@ jobs:
     name: Export Godot Android APK
     runs-on: ubuntu-latest
     container:
-      image: abarichello/godot-ci:4.3
+      image: barichello/godot-ci:4.3
 
     steps:
       - name: Checkout repository
@@ -33,6 +33,7 @@ jobs:
       - name: Export Android APK
         run: |
           mkdir -p build
+          godot --headless --editor --path . --quit
           godot --headless --verbose --path . --export-debug "Android" build/fighterz-mobile.apk
 
       - name: Upload APK artifact
