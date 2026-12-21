@@ -59,8 +59,12 @@ jobs:
 
       - name: Test game startup before exporting
         run: |
-          set -o pipefail
-          godot --headless --path . --quit-after 5 --verbose 2>&1 | tee /tmp/game-startup.log
+          if ! godot --headless --path . --quit-after 5 --verbose > /tmp/game-startup.log 2>&1; then
+            cat /tmp/game-startup.log
+            echo "Godot startup command failed."
+            exit 1
+          fi
+          cat /tmp/game-startup.log
           if grep -E "SCRIPT ERROR|Parse Error|Failed loading resource|Unable to load" /tmp/game-startup.log; then
             echo "Game startup test failed."
             exit 1
