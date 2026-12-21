@@ -57,6 +57,9 @@ jobs:
           export/android/debug_keystore_pass = "android"
           EOF
 
+      - name: Import project scripts and resources
+        run: godot --headless --editor --path . --quit
+
       - name: Test game startup before exporting
         run: |
           if ! godot --headless --path . --quit-after 5 --verbose > /tmp/game-startup.log 2>&1; then
@@ -73,7 +76,6 @@ jobs:
       - name: Export Android APK
         run: |
           mkdir -p build
-          godot --headless --editor --path . --quit
           godot --headless --verbose --path . --export-debug "Android" build/fighterz-mobile.apk
 
       - name: Upload APK artifact
