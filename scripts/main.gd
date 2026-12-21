@@ -20,7 +20,7 @@ func _ready() -> void:
 func _build_stage() -> void:
 	var floor_body := StaticBody2D.new()
 	floor_body.name = "Floor"
-	floor_body.position = Vector2(0, FLOOR_Y)
+	floor_body.position = Vector2(0, FLOOR_Y + 40.0)
 	add_child(floor_body)
 	var floor_shape := CollisionShape2D.new()
 	var floor_rect := RectangleShape2D.new()
