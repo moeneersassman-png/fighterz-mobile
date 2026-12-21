@@ -47,6 +47,7 @@ func _ready() -> void:
 	hitbox_shape.disabled = true
 	hitbox.area_entered.connect(_on_hitbox_area_entered)
 	hurtbox.monitorable = true
+	hurtbox.add_to_group("hurtboxes")
 	_update_visual()
 
 func set_opponent(value: Fighter) -> void:
@@ -160,6 +161,7 @@ func _start_super_dash() -> void:
 	if opponent == null:
 		return
 	super_dash_active = true
+	hitbox.position.x = 52.0 * facing
 	air_dash_available = false
 	attack_frames = 24
 	attack_name = "Super Dash"
