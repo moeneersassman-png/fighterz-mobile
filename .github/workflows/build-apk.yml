@@ -58,7 +58,7 @@ jobs:
           EOF
 
       - name: Import project scripts and resources
-        run: godot --headless --editor --path . --quit
+        run: godot --headless --path . --import
 
       - name: Test game startup before exporting
         run: |
