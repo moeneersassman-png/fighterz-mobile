@@ -1,0 +1,60 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/fighter.gd" id="1"]
+
+[sub_resource type="CapsuleShape2D" id="CapsuleBody"]
+radius = 22.0
+height = 100.0
+
+[sub_resource type="RectangleShape2D" id="HitShape"]
+size = Vector2(92, 62)
+
+[sub_resource type="CapsuleShape2D" id="HurtShape"]
+radius = 24.0
+height = 104.0
+
+[node name="Fighter" type="CharacterBody2D"]
+script = ExtResource("1")
+collision_layer = 1
+collision_mask = 1
+
+[node name="BodyCollision" type="CollisionShape2D" parent="."]
+position = Vector2(0, -52)
+shape = SubResource("CapsuleBody")
+
+[node name="BodyVisual" type="Polygon2D" parent="."]
+position = Vector2(0, -54)
+polygon = PackedVector2Array(-22, -49, -19, -84, -11, -101, 11, -101, 20, -82, 23, -49, 19, -15, 12, 0, -13, 0, -20, -15)
+color = Color(0.18, 0.68, 1, 1)
+
+[node name="Head" type="Polygon2D" parent="."]
+position = Vector2(0, -113)
+polygon = PackedVector2Array(-15, -15, -12, -27, 0, -32, 14, -24, 17, -10, 12, 2, -10, 2)
+color = Color(1, 0.78, 0.58, 1)
+
+[node name="Hurtbox" type="Area2D" parent="."]
+position = Vector2(0, -55)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Hurtbox"]
+shape = SubResource("HurtShape")
+
+[node name="Hitbox" type="Area2D" parent="."]
+position = Vector2(52, -64)
+collision_layer = 0
+collision_mask = 2
+monitoring = false
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Hitbox"]
+shape = SubResource("HitShape")
+disabled = true
+
+[node name="HealthLabel" type="Label" parent="."]
+offset_left = -35.0
+offset_top = -155.0
+offset_right = 35.0
+offset_bottom = -130.0
+theme_override_font_sizes/font_size = 20
+text = "1000"
+horizontal_alignment = 1
