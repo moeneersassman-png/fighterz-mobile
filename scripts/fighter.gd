@@ -11,12 +11,10 @@ class_name Fighter
 
 var health := 1000
 var facing := 1
-var grounded := false
 var air_dash_available := true
 var super_dash_active := false
 var hitstun_frames := 0
 var attack_frames := 0
-var attack_name := ""
 var attack_damage := 0
 var attack_hitstun := 0
 var attack_has_hit := false
@@ -24,33 +22,90 @@ var input_buffer: Array[Dictionary] = []
 var input_buffer_limit := 10
 var hitstop_frames := 0
 var dummy_recovery := 0
-var opponent: Fighter
+var opponent
 var flash_frames := 0
-var gravity_enabled := true
-
-@onready var hitbox: Area2D = $Hitbox
-@onready var hitbox_shape: CollisionShape2D = $Hitbox/CollisionShape2D
-@onready var hurtbox: Area2D = $Hurtbox
-@onready var body_visual: Polygon2D = $BodyVisual
-@onready var health_label: Label = $HealthLabel
+var body_visual: ColorRect
+var health_label: Label
+var hitbox: Area2D
+var hitbox_shape: CollisionShape2D
+var hurtbox: Area2D
 
 func _ready() -> void:
 	health = max_health
 	add_to_group("fighters")
+	_build_fighter_nodes()
 	if is_dummy:
 		add_to_group("dummy")
-		body_visual.color = Color(0.95, 0.34, 0.25)
+		body_visual.color = Color(1.0, 0.38, 0.12)
 	else:
 		add_to_group("player")
-		body_visual.color = Color(0.18, 0.68, 1.0)
-	hitbox.monitoring = false
-	hitbox_shape.disabled = true
-	hitbox.area_entered.connect(_on_hitbox_area_entered)
-	hurtbox.monitorable = true
-	hurtbox.add_to_group("hurtboxes")
-	_update_visual()
+		body_visual.color = Color(0.12, 0.55, 1.0)
 
-func set_opponent(value: Fighter) -> void:
+func _build_fighter_nodes() -> void:
+	var body_shape := CollisionShape2D.new()
+	var capsule := CapsuleShape2D.new()
+	capsule.radius = 22.0
+	capsule.height = 100.0
+	body_shape.shape = capsule
+	body_shape.position = Vector2(0, -50)
+	add_child(body_shape)
+
+	body_visual = ColorRect.new()
+	body_visual.name = "BodyVisual"
+	body_visual.position = Vector2(-24, -100)
+	body_visual.size = Vector2(48, 100)
+	body_visual.color = Color(0.12, 0.55, 1.0)
+	body_visual.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(body_visual)
+
+	var head := ColorRect.new()
+	head.position = Vector2(-18, -128)
+	head.size = Vector2(36, 30)
+	head.color = Color(0.96, 0.78, 0.62)
+	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(head)
+
+	health_label = Label.new()
+	health_label.position = Vector2(-35, -158)
+	health_label.size = Vector2(70, 24)
+	health_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	health_label.add_theme_color_override("font_color", Color.WHITE)
+	health_label.add_theme_color_override("font_shadow_color", Color.BLACK)
+	health_label.add_theme_constant_override("shadow_offset_x", 1)
+	health_label.add_theme_constant_override("shadow_offset_y", 1)
+	add_child(health_label)
+
+	hurtbox = Area2D.new()
+	hurtbox.name = "Hurtbox"
+	hurtbox.collision_layer = 2
+	hurtbox.collision_mask = 0
+	hurtbox.monitorable = true
+	hurtbox.position = Vector2(0, -55)
+	add_child(hurtbox)
+	var hurt_shape := CollisionShape2D.new()
+	var hurt_rect := RectangleShape2D.new()
+	hurt_rect.size = Vector2(72, 105)
+	hurt_shape.shape = hurt_rect
+	hurtbox.add_child(hurt_shape)
+	hurtbox.add_to_group("hurtboxes")
+
+	hitbox = Area2D.new()
+	hitbox.name = "Hitbox"
+	hitbox.collision_layer = 0
+	hitbox.collision_mask = 2
+	hitbox.monitoring = false
+	hitbox.position = Vector2(55, -60)
+	add_child(hitbox)
+	hitbox_shape = CollisionShape2D.new()
+	var attack_rect := RectangleShape2D.new()
+	attack_rect.size = Vector2(85, 58)
+	hitbox_shape.shape = attack_rect
+	hitbox_shape.disabled = true
+	hitbox.add_child(hitbox_shape)
+	hitbox.area_entered.connect(_on_hitbox_area_entered)
+	_update_health_label()
+
+func set_opponent(value) -> void:
 	opponent = value
 
 func _physics_process(delta: float) -> void:
@@ -59,20 +114,14 @@ func _physics_process(delta: float) -> void:
 		return
 	if flash_frames > 0:
 		flash_frames -= 1
-		body_visual.modulate = Color(1.0, 0.65, 0.65) if flash_frames % 2 == 0 else Color.WHITE
-	else:
-		body_visual.modulate = Color.WHITE
-
+		body_visual.color = Color(1.0, 0.8, 0.8) if flash_frames % 2 == 0 else (Color(1.0, 0.38, 0.12) if is_dummy else Color(0.12, 0.55, 1.0))
 	if is_dummy:
 		_process_dummy(delta)
 	else:
 		_process_player(delta)
-
 	_update_facing()
-	_update_visual()
 	move_and_slide()
-	grounded = is_on_floor()
-	if grounded:
+	if is_on_floor():
 		air_dash_available = true
 		super_dash_active = false
 
@@ -83,7 +132,6 @@ func _process_player(delta: float) -> void:
 		velocity.x = move_toward(velocity.x, 0.0, 900.0 * delta)
 		_apply_gravity(delta)
 		return
-
 	if attack_frames > 0:
 		attack_frames -= 1
 		if attack_frames == 0:
@@ -99,19 +147,17 @@ func _process_player(delta: float) -> void:
 		_start_attack("Medium")
 	elif _consume("attack_l"):
 		_start_attack("Light")
-	elif _consume("move_up") and grounded:
+	elif _consume("move_up") and is_on_floor():
 		velocity.y = jump_velocity
-		grounded = false
 	elif _consume_dash():
 		_start_air_dash()
 
 	if super_dash_active:
 		_homing_steer(delta)
-	elif not grounded and air_dash_available == false:
+	elif not is_on_floor() and not air_dash_available:
 		velocity.x = move_toward(velocity.x, 0.0, 500.0 * delta)
 	else:
-		var axis := Input.get_axis("move_left", "move_right")
-		velocity.x = axis * walk_speed
+		velocity.x = Input.get_axis("move_left", "move_right") * walk_speed
 	_apply_gravity(delta)
 
 func _process_dummy(delta: float) -> void:
@@ -126,34 +172,30 @@ func _process_dummy(delta: float) -> void:
 
 func _capture_inputs() -> void:
 	var actions := ["move_up", "attack_l", "attack_m", "attack_h", "super_dash"]
-	for action in actions:
-		if Input.is_action_just_pressed(action):
-			input_buffer.push_front({"action": action, "frames": input_buffer_limit})
+	for action_name in actions:
+		if Input.is_action_just_pressed(action_name):
+			input_buffer.push_front({"action": action_name, "frames": input_buffer_limit})
 	for item in input_buffer:
 		item["frames"] -= 1
 	input_buffer = input_buffer.filter(func(item): return item["frames"] > 0)
 	while input_buffer.size() > input_buffer_limit:
 		input_buffer.pop_back()
 
-func _consume(action: String) -> bool:
+func _consume(action_name: String) -> bool:
 	for i in range(input_buffer.size()):
-		if input_buffer[i]["action"] == action:
+		if input_buffer[i]["action"] == action_name:
 			input_buffer.remove_at(i)
 			return true
 	return false
 
 func _consume_dash() -> bool:
-	if not air_dash_available:
-		return false
-	if Input.is_action_just_pressed("move_left") or Input.is_action_just_pressed("move_right"):
-		return not grounded
-	return false
+	return air_dash_available and not is_on_floor() and (Input.is_action_just_pressed("move_left") or Input.is_action_just_pressed("move_right"))
 
 func _start_air_dash() -> void:
-	var axis := Input.get_axis("move_left", "move_right")
-	if is_zero_approx(axis):
-		axis = float(facing)
-	velocity.x = sign(axis) * air_dash_speed
+	var direction := Input.get_axis("move_left", "move_right")
+	if is_zero_approx(direction):
+		direction = float(facing)
+	velocity.x = signf(direction) * air_dash_speed
 	velocity.y = 0.0
 	air_dash_available = false
 
@@ -161,53 +203,45 @@ func _start_super_dash() -> void:
 	if opponent == null:
 		return
 	super_dash_active = true
-	hitbox.position.x = 52.0 * facing
 	air_dash_available = false
 	attack_frames = 24
-	attack_name = "Super Dash"
 	attack_damage = 100
 	attack_hitstun = 28
 	attack_has_hit = false
-	hitbox_shape.disabled = false
-	hitbox.monitoring = true
+	_set_hitbox_active(true)
 	_homing_steer(0.0)
 
 func _homing_steer(delta: float) -> void:
-	if opponent == null:
+	if opponent == null or not is_instance_valid(opponent):
 		return
-	var direction := (opponent.global_position - global_position).normalized()
+	var direction: Vector2 = (opponent.global_position - global_position).normalized()
 	velocity = velocity.lerp(direction * super_dash_speed, clampf(delta * 8.0, 0.0, 1.0))
-	if global_position.distance_to(opponent.global_position) < 75.0 and not attack_has_hit:
-		velocity *= 0.35
+	hitbox.position.x = 55.0 * facing
 
 func _start_attack(kind: String) -> void:
-	var data := {
-		"Light": [45, 13, 8],
-		"Medium": [80, 18, 12],
-		"Heavy": [130, 24, 18]
-	}
+	var data := {"Light":[45,13,8], "Medium":[80,18,12], "Heavy":[130,24,18]}
 	var values: Array = data[kind]
-	attack_name = kind
 	attack_damage = values[0]
 	attack_frames = values[1]
 	attack_hitstun = values[2]
 	attack_has_hit = false
 	velocity.x = 0.0
-	hitbox.position.x = 52.0 * facing
-	hitbox_shape.disabled = false
-	hitbox.monitoring = true
+	hitbox.position.x = 55.0 * facing
+	_set_hitbox_active(true)
+
+func _set_hitbox_active(active: bool) -> void:
+	hitbox_shape.set_deferred("disabled", not active)
+	hitbox.set_deferred("monitoring", active)
 
 func _end_attack() -> void:
-	hitbox.monitoring = false
-	hitbox_shape.disabled = true
+	_set_hitbox_active(false)
 	super_dash_active = false
-	attack_name = ""
 
 func _on_hitbox_area_entered(area: Area2D) -> void:
 	if attack_has_hit or not area.is_in_group("hurtboxes"):
 		return
-	var target := area.get_parent() as Fighter
-	if target == null or target == self:
+	var target = area.get_parent()
+	if target == null or target == self or not target.has_method("take_hit"):
 		return
 	attack_has_hit = true
 	target.take_hit(attack_damage, attack_hitstun, facing)
@@ -222,11 +256,11 @@ func take_hit(damage: int, stun: int, direction: int) -> void:
 	flash_frames = 10
 	if health <= 0:
 		health = max_health
-	health_label.text = str(health)
+	_update_health_label()
 
 func _apply_hitstop(frames: int) -> void:
 	hitstop_frames = maxi(hitstop_frames, frames)
-	if opponent != null:
+	if opponent != null and is_instance_valid(opponent):
 		opponent.hitstop_frames = maxi(opponent.hitstop_frames, frames)
 
 func _apply_gravity(delta: float) -> void:
@@ -236,9 +270,10 @@ func _apply_gravity(delta: float) -> void:
 		velocity.y = 0.0
 
 func _update_facing() -> void:
-	if opponent != null and not super_dash_active and attack_frames == 0:
+	if opponent != null and is_instance_valid(opponent) and not super_dash_active and attack_frames == 0:
 		facing = 1 if opponent.global_position.x > global_position.x else -1
-		body_visual.scale.x = float(facing)
+		hitbox.position.x = 55.0 * facing
 
-func _update_visual() -> void:
-	health_label.text = str(health)
+func _update_health_label() -> void:
+	if is_instance_valid(health_label):
+		health_label.text = str(health)
