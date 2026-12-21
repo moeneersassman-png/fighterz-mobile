@@ -1,5 +1,5 @@
-; Engine configuration file.
 ; FighterZ Mobile - Godot 4.3
+; Clean project configuration for Android GL Compatibility.
 
 config_version=5
 
@@ -7,6 +7,7 @@ config_version=5
 
 config/name="FighterZ Mobile"
 run/main_scene="res://scenes/Main.tscn"
+boot_splash/show_image=false
 config/features=PackedStringArray("4.3", "GL Compatibility")
 
 [display]
