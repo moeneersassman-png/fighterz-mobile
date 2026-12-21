@@ -11,10 +11,42 @@ var camera: Camera2D
 var touch_layer: CanvasLayer
 
 func _ready() -> void:
+	await _show_boot_sanity_check()
 	_build_stage()
 	_spawn_fighters()
 	_build_camera()
 	_build_touch_controls()
+
+func _show_boot_sanity_check() -> void:
+	var boot_layer := CanvasLayer.new()
+	boot_layer.name = "BootSanityCheck"
+	add_child(boot_layer)
+
+	var green_background := ColorRect.new()
+	green_background.name = "BootGreenBackground"
+	green_background.color = Color(0.05, 0.85, 0.12, 1.0)
+	green_background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	green_background.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	boot_layer.add_child(green_background)
+
+	var boot_label := Label.new()
+	boot_label.name = "BootStatus"
+	boot_label.text = "ENGINE BOOTED OK"
+	boot_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	boot_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	boot_label.add_theme_font_size_override("font_size", 58)
+	boot_label.add_theme_color_override("font_color", Color.WHITE)
+	boot_label.add_theme_color_override("font_shadow_color", Color.BLACK)
+	boot_label.add_theme_constant_override("shadow_offset_x", 3)
+	boot_label.add_theme_constant_override("shadow_offset_y", 3)
+	boot_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	boot_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	boot_layer.add_child(boot_label)
+
+	# Keep the diagnostic visible across two rendered frames before creating the game.
+	await get_tree().process_frame
+	await get_tree().process_frame
+	boot_layer.queue_free()
 
 func _build_stage() -> void:
 	var backdrop := ColorRect.new()
